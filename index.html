@@ -36,7 +36,7 @@
       --shadow-md: 0 4px 14px rgba(17, 19, 21, 0.08);
     }
 
-- {
+    * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -1132,3 +1132,124 @@
             </div>
             <div class="reality-item">
               <div class="reality-label">Citizenship / Clearance</div>
+              <div class="reality-value">${job.noClearance ? "✓ No Security Clearance Required" : "✕ U.S. Citizen + Clearance Required"}</div>
+            </div>
+            <div class="reality-item">
+              <div class="reality-label">CPT / OPT Internship</div>
+              <div class="reality-value">${job.optCpt ? "✓ Supported by Employer" : "✕ Not Supported"}</div>
+            </div>
+            <div class="reality-item">
+              <div class="reality-label">Recruiter Pulse</div>
+              <div class="reality-value">${job.lastReviewed} (${job.responseRate})</div>
+            </div>
+          </div>
+
+          <div class="reality-note">
+            <span>Source: ${job.verifiedSource}</span>
+            <span>Eliminates hidden end-of-form screening surprises</span>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <h3>About the Role</h3>
+          <p>${job.summary}</p>
+        </section>
+
+        <section class="detail-section">
+          <h3>Key Highlights &amp; Screening Transparency</h3>
+          <ul>
+            ${job.bullets.map((b) => `<li>${b}</li>`).join("")}
+          </ul>
+        </section>
+      `;
+
+      document.getElementById("saveJobBtn").addEventListener("click", () => {
+        if (state.savedIds.has(job.id)) {
+          state.savedIds.delete(job.id);
+        } else {
+          state.savedIds.add(job.id);
+        }
+        render();
+      });
+
+      document.getElementById("openApplyBtn").addEventListener("click", () => {
+        openApplyModal(job);
+      });
+    }
+
+    function openApplyModal(job) {
+      const hasBlocker = state.needsSponsorship && (!job.visaSponsored || !job.noClearance);
+      modalSubtitle.textContent = `${job.title} at ${job.company} — Applying as Jordan Vance (B.S. CS '27, Buckeye State University)`;
+
+      if (hasBlocker) {
+        modalAlertBox.style.background = "#FEF2F2";
+        modalAlertBox.style.border = "1px solid #FECACA";
+        modalAlertBox.style.color = "#991B1B";
+        modalAlertBox.innerHTML = `
+          <strong>Heads-up before you submit:</strong> Your synthetic profile is set to <em>F-1 / Needs Sponsorship</em>, but ${job.company} requires U.S. work authorization without sponsorship for this role. Toggle your profile badge in the top-right to test an authorized student flow, or proceed anyway.
+        `;
+      } else {
+        modalAlertBox.style.background = "#ECFDF5";
+        modalAlertBox.style.border = "1px solid #A7F3D0";
+        modalAlertBox.style.color = "#065F46";
+        modalAlertBox.innerHTML = `
+          <strong>All eligibility checks passed:</strong> Work authorization, CPT/OPT support, and recruiter review activity (${job.lastReviewed.toLowerCase()}) match your profile.
+        `;
+      }
+
+      confirmApplyBtn.onclick = () => {
+        state.appliedIds.add(job.id);
+        applyModal.classList.remove("open");
+        render();
+      };
+
+      applyModal.classList.add("open");
+    }
+
+    function resetAll() {
+      state.search = "";
+      searchInput.value = "";
+      Object.keys(state.filters).forEach((k) => (state.filters[k] = false));
+      document.querySelectorAll(".filter-pill").forEach((btn) => btn.classList.remove("active"));
+      render();
+    }
+
+    document.querySelectorAll(".filter-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.filter;
+        state.filters[key] = !state.filters[key];
+        btn.classList.toggle("active", state.filters[key]);
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      render();
+    });
+
+    profileToggle.addEventListener("click", () => {
+      state.needsSponsorship = !state.needsSponsorship;
+      profileAuthBadge.textContent = state.needsSponsorship ? "F-1 / OPT" : "US Citizen";
+      render();
+    });
+
+    document.getElementById("simulateLoadingBtn").addEventListener("click", () => {
+      state.loading = true;
+      render();
+      setTimeout(() => {
+        state.loading = false;
+        render();
+      }, 650);
+    });
+
+    document.getElementById("resetFiltersBtn").addEventListener("click", resetAll);
+    cancelModalBtn.addEventListener("click", () => applyModal.classList.remove("open"));
+    applyModal.addEventListener("click", (e) => {
+      if (e.target === applyModal) applyModal.classList.remove("open");
+    });
+
+    render();
+  </script>
+</body>
+</html>
